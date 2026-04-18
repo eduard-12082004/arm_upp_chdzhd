@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ru">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon/favicon.ico') }}">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/bulma.css') }}">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/icons.css') }}">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/navbar.css') }}">
+        <script src="{{ url_for('static', filename='js/burger.js') }}"></script>
+        <title>Профиль | АРМ УПП ДЖД</title>
+        <style>  
+                /* Гарантируем минимальную высоту страницы */
+            html {
+                height: 100%;
+            }
+            body {
+                min-height: 100%;
+                display: flex;
+                flex-direction: column;
+            }
+            .section {
+                flex: 1;
+            }
+
+            /* Стили для модальных окон */
+            .modal-card {
+                max-width: 500px;
+                margin: 0 auto;
+            }
+            
+            .modal-card-body {
+                padding: 1.5rem;
+            }
+            
+            .field:not(:last-child) {
+                margin-bottom: 1rem;
+            }
+            
+            /* Анимация модального окна */
+            .modal {
+                transition: opacity 0.3s ease;
+            }
+            
+            .modal.is-active {
+                display: flex;
+            }
+            
+            /* Стили для карточки профиля */
+            .profile-box {
+                position: relative;
+            }
+            
+            .profile-actions {
+                position: absolute;
+                top: 1rem;
+                right: 1rem;
+                display: flex;
+                gap: 0.5rem;
+            }
+            
+            /* Улучшение отображения данных */
+            .profile-content p {
+                margin-bottom: 0.75rem;
+            }
+        </style>
+    </head>
+    <body>
+        {% include 'components/navbar.html' %}
+
+        <section class="section">
+            <div class="container">
+                <h1 class="title has-text-centered">Добро пожаловать, {{ user.full_name }}!</h1>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                        <div class="notification is-{{ category }}">
+                            <button class="delete" onclick="this.parentElement.style.display='none'"></button>
+                            {{ message }}
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+                
+                <div class="box profile-box">
+                    <div class="profile-actions">
+                        <button class="button is-primary" onclick="openEditModal()">
+                            <span class="icon">
+                                <i class="fas fa-edit"></i>
+                            </span>
+                            <span>Редактировать</span>
+                        </button>
+                        <button class="button is-info" onclick="openChangePasswordModal()">
+                            <span class="icon">
+                                <i class="fas fa-lock"></i>
+                            </span>
+                            <span>Сменить пароль</span>
+                        </button>
+                    </div>
+                    
+                    <div class="content profile-content">
+                        <p><strong>Должность:</strong> {{ user.position }}</p>
+                        <p><strong>Телефон:</strong> {{ user.phone }}</p>
+                        <p><strong>Email:</strong> {{ user.email }}</p>
+                        <p><strong>Дата регистрации:</strong> {{ user.registration_date }}</p>
+                        <p><strong>Последний вход:</strong> {{ user.last_login_date }}</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Модальное окно редактирования профиля -->
+        <div id="editModal" class="modal">
+            <div class="modal-background" onclick="closeEditModal()"></div>
+            <div class="modal-card">
+                <header class="modal-card-head">
+                    <p class="modal-card-title">Редактирование профиля</p>
+                    <button class="delete" aria-label="close" onclick="closeEditModal()"></button>
+                </header>
+                
+                <form method="POST" action="{{ url_for('profile.edit_profile') }}">
+                    <section class="modal-card-body">
+                        <div class="field">
+                            <label class="label">ФИО</label>
+                            <div class="control">
+                                <input class="input" type="text" name="full_name" 
+                                       value="{{ user.full_name }}" required>
+                            </div>
+                        </div>
+                        
+                        <div class="field">
+                            <label class="label">Должность</label>
+                            <div class="control">
+                                <input class="input" type="text" name="position" 
+                                       value="{{ user.position }}" required>
+                            </div>
+                        </div>
+                        
+                        <div class="field">
+                            <label class="label">Телефон</label>
+                            <div class="control">
+                                <input class="input" type="tel" name="phone" 
+                                       value="{{ user.phone }}" required>
+                            </div>
+                        </div>
+                        
+                        <div class="field">
+                            <label class="label">Email</label>
+                            <div class="control">
+                                <input class="input" type="email" name="email" 
+                                       value="{{ user.email }}" required>
+                            </div>
+                        </div>
+                    </section>
+                    
+                    <footer class="modal-card-foot">
+                        <button type="submit" class="button is-primary">
+                            Сохранить изменения
+                        </button>
+                        <button type="button" class="button" onclick="closeEditModal()">
+                            Отмена
+                        </button>
+                    </footer>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Модальное окно смены пароля -->
+        <div id="passwordModal" class="modal">
+            <div class="modal-background" onclick="closeChangePasswordModal()"></div>
+            <div class="modal-card">
+                <header class="modal-card-head">
+                    <p class="modal-card-title">Смена пароля</p>
+                    <button class="delete" aria-label="close" onclick="closeChangePasswordModal()"></button>
+                </header>
+                
+                <form method="POST" action="{{ url_for('profile.change_password') }}" id="passwordForm">
+                    <section class="modal-card-body">
+                        <div class="field">
+                            <label class="label">Текущий пароль</label>
+                            <div class="control">
+                                <input class="input" type="password" name="current_password" 
+                                       placeholder="Введите текущий пароль" required>
+                            </div>
+                        </div>
+                        
+                        <div class="field">
+                            <label class="label">Новый пароль</label>
+                            <div class="control">
+                                <input class="input" type="password" name="new_password" 
+                                       id="newPassword" placeholder="Введите новый пароль" required>
+                            </div>
+                        </div>
+                        
+                        <div class="field">
+                            <label class="label">Подтвердите новый пароль</label>
+                            <div class="control">
+                                <input class="input" type="password" name="confirm_password" 
+                                       id="confirmPassword" placeholder="Подтвердите новый пароль" required>
+                            </div>
+                        </div>
+                    </section>
+                    
+                    <footer class="modal-card-foot">
+                        <button type="submit" class="button is-primary">
+                            Сменить пароль
+                        </button>
+                        <button type="button" class="button" onclick="closeChangePasswordModal()">
+                            Отмена
+                        </button>
+                    </footer>
+                </form>
+            </div>
+        </div>
+        
+        {% include 'components/footer.html' %}
+        
+        <script>
+            // Функции для управления модальными окнами
+            function openEditModal() {
+                document.getElementById('editModal').classList.add('is-active');
+                document.body.classList.add('is-clipped');
+            }
+            
+            function closeEditModal() {
+                document.getElementById('editModal').classList.remove('is-active');
+                document.body.classList.remove('is-clipped');
+            }
+            
+            function openChangePasswordModal() {
+                document.getElementById('passwordModal').classList.add('is-active');
+                document.body.classList.add('is-clipped');
+                resetChangePasswordForm();
+            }
+            
+            function closeChangePasswordModal() {
+                document.getElementById('passwordModal').classList.remove('is-active');
+                document.body.classList.remove('is-clipped');
+            }
+            
+            // Сброс формы смены пароля
+            function resetChangePasswordForm() {
+                document.getElementById('newPassword').value = '';
+                document.getElementById('confirmPassword').value = '';
+                document.querySelector('input[name="current_password"]').value = '';
+            }
+            
+            // Закрытие при клике на модальное окно (фон)
+            document.querySelectorAll('.modal-background').forEach(background => {
+                background.addEventListener('click', function() {
+                    const modal = this.closest('.modal');
+                    if (modal.id === 'editModal') {
+                        closeEditModal();
+                    } else if (modal.id === 'passwordModal') {
+                        closeChangePasswordModal();
+                    }
+                });
+            });
+            
+            // Предотвращение закрытия при клике на само модальное окно
+            document.querySelectorAll('.modal-card').forEach(card => {
+                card.addEventListener('click', function(event) {
+                    event.stopPropagation();
+                });
+            });
+            
+            // Закрытие уведомлений при клике на крестик
+            document.addEventListener('DOMContentLoaded', function() {
+                document.querySelectorAll('.notification .delete').forEach(deleteBtn => {
+                    deleteBtn.addEventListener('click', function() {
+                        this.parentElement.style.display = 'none';
+                    });
+                });
+            });
+        </script>
+    </body>
+</html>

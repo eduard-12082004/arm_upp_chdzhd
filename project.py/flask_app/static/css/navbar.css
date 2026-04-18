@@ -1,0 +1,71 @@
+.navbar {
+    background: linear-gradient(225deg, #E30613, #2D2E83);
+    min-height: 3.25rem;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.navbar-item,
+.navbar-link {
+    color: white !important;
+}
+
+.navbar-item:hover,
+.navbar-link:hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Стили для выпадающего меню */
+.navbar-dropdown {
+    background: linear-gradient(225deg, #E30613, #2D2E83) !important;
+    border: none !important;
+}
+
+.navbar-dropdown .navbar-item {
+    background: transparent !important;
+    color: white !important;
+}
+
+.navbar-dropdown .navbar-item:hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.navbar-divider {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Стили для бургера */
+.navbar-burger {
+    color: white !important;
+}
+
+/* Стили для мобильного меню (когда бургер активен) */
+.navbar-menu.is-active {
+    background: linear-gradient(225deg, #E30613, #2D2E83) !important;
+}
+
+.navbar-menu.is-active .navbar-item,
+.navbar-menu.is-active .navbar-link {
+    color: white !important;
+    background: transparent !important;
+}
+
+.navbar-menu.is-active .navbar-item:hover,
+.navbar-menu.is-active .navbar-link:hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Скрытие логотипа в мобильной версии */
+/* @media screen and (max-width: 1023px) {
+    .navbar-brand .image {
+        display: none;
+    }
+    
+    .navbar-brand strong {
+        margin-left: 0.5rem;
+    }
+} */
+
+/* Стили для иконок */
+.navbar-item .icon {
+    margin-right: 0.5em;
+}

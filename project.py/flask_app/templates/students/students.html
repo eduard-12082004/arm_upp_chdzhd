@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon/favicon.ico') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bulma.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/icons.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/navbar.css') }}">
+    <script src="{{ url_for('static', filename='js/burger.js') }}"></script>
+    <title>Студенты | АРМ УПП ДЖД</title>
+    <style>
+        .section { flex: 1; }
+        .table td, .table th { vertical-align: middle; }
+        .checkbox-cell { width: 40px; text-align: center; }
+        .action-buttons { white-space: nowrap; }
+        .filter-bar { display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 20px; }
+        .pagination { margin-top: 1rem; margin-bottom: 1rem; }
+        .sort-link { text-decoration: none; color: #363636; }
+        .sort-link:hover { color: #3273dc; }
+        .sort-icon { margin-left: 5px; }
+        .top-bar { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; }
+        .filters-group { display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-end; }
+        .form-buttons { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .file.is-success .file-cta {
+            background-color: #48C78E;
+            border-color: #48C78E;
+            color: black;
+        }
+        .file.is-success .file-label {
+            border-color: #48C78E;
+        }
+    </style>
+</head>
+<body>
+    {% include 'components/navbar.html' %}
+
+    <section class="section">
+        <div class="container">
+            <h1 class="title has-text-centered">Управление студентами</h1>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for cat, msg in messages %}
+                    <div class="notification is-{{ cat }}">
+                        <button class="delete"></button>
+                        {{ msg }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+
+            <!-- Форма добавления студента с кнопкой импорта -->
+            <div class="box">
+                <h2 class="title is-5">Добавить студента</h2>
+                <form method="POST" action="{{ url_for('students.create_student') }}">
+                    <div class="field">
+                        <label class="label">Табельный номер</label>
+                        <input class="input" type="text" name="personal_number" required>
+                    </div>
+                    <div class="field">
+                        <label class="label">ФИО</label>
+                        <input class="input" type="text" name="full_name" required>
+                    </div>
+                    <div class="field">
+                        <label class="label">Пол</label>
+                        <div class="select">
+                            <select name="gender" required>
+                                <option value="М">Мужской</option>
+                                <option value="Ж">Женский</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="label">Курс</label>
+                        <div class="select">
+                            <select name="course_id" required>
+                                {% for c in courses %}
+                                    <option value="{{ c.course_ID }}">{{ c.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="label">Смена</label>
+                        <div class="select">
+                            <select name="shift_id" required>
+                                {% for s in shifts %}
+                                    <option value="{{ s.shift_ID }}">{{ s.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="label">Telegram ID (необязательно)</label>
+                        <input class="input" type="text" name="telegram_id">
+                    </div>
+                    <div class="field mt-3 form-buttons">
+                        <button type="submit" class="button is-primary">Добавить</button>
+                        <button type="button" class="button is-info" id="openImportModalBtn">
+                            <span class="icon"><i class="fas fa-file-import"></i></span>
+                            <span>Импорт из Excel</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Верхняя панель: фильтры, количество, сброс, удаление выбранных, экспорт -->
+            <div class="top-bar">
+                <div class="filters-group">
+                    <div class="field">
+                        <label class="label">Курс</label>
+                        <div class="select">
+                            <select id="course_filter" name="course">
+                                <option value="">Все курсы</option>
+                                {% for c in courses %}
+                                    <option value="{{ c.course_ID }}" {% if selected_course == c.course_ID %}selected{% endif %}>{{ c.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="label">Смена</label>
+                        <div class="select">
+                            <select id="shift_filter" name="shift">
+                                <option value="">Все смены</option>
+                                {% for s in shifts %}
+                                    <option value="{{ s.shift_ID }}" {% if selected_shift == s.shift_ID %}selected{% endif %}>{{ s.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="label">Показывать</label>
+                        <div class="select">
+                            <select id="per_page_select">
+                                {% for val in allowed_per_page %}
+                                    <option value="{{ val }}" {% if per_page == val %}selected{% endif %}>{{ val }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <a href="{{ url_for('students.students_list') }}" class="button is-light">Сбросить</a>
+                    </div>
+                </div>
+                <div class="buttons">
+                    <button type="submit" form="bulkDeleteForm" class="button is-danger" onclick="return confirm('Удалить выбранных студентов?')">
+                        <span class="icon"><i class="fas fa-trash"></i></span>
+                        <span>Удалить выбранных</span>
+                    </button>
+                    <a href="{{ url_for('students.export_students') }}?course={{ selected_course or '' }}&shift={{ selected_shift or '' }}" class="button is-success">
+                        <span class="icon"><i class="fas fa-file-excel"></i></span>
+                        <span>Экспорт в Excel</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Информация о количестве -->
+            <div class="level">
+                <div class="level-left">
+                    <div class="level-item">
+                        <span>Всего: {{ total }} студентов</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Пагинация (верх) -->
+            {% if total_pages > 1 %}
+            <nav class="pagination is-centered" role="navigation" aria-label="pagination">
+                <a class="pagination-previous" href="?page=1&per_page={{ per_page }}{% if selected_course %}&course={{ selected_course }}{% endif %}{% if selected_shift %}&shift={{ selected_shift }}{% endif %}{% if sort_by %}&sort_by={{ sort_by }}&sort_order={{ sort_order }}{% endif %}" {% if page == 1 %}disabled{% endif %}>Первая</a>
+                <a class="pagination-previous" href="?page={{ page-1 }}&per_page={{ per_page }}{% if selected_course %}&course={{ selected_course }}{% endif %}{% if selected_shift %}&shift={{ selected_shift }}{% endif %}{% if sort_by %}&sort_by={{ sort_by }}&sort_order={{ sort_order }}{% endif %}" {% if page == 1 %}disabled{% endif %}>Предыдущая</a>
+                <a class="pagination-next" href="?page={{ page+1 }}&per_page={{ per_page }}{% if selected_course %}&course={{ selected_course }}{% endif %}{% if selected_shift %}&shift={{ selected_shift }}{% endif %}{% if sort_by %}&sort_by={{ sort_by }}&sort_order={{ sort_order }}{% endif %}" {% if page == total_pages %}disabled{% endif %}>Следующая</a>
+                <a class="pagination-next" href="?page={{ total_pages }}&per_page={{ per_page }}{% if selected_course %}&course={{ selected_course }}{% endif %}{% if selected_shift %}&shift={{ selected_shift }}{% endif %}{% if sort_by %}&sort_by={{ sort_by }}&sort_order={{ sort_order }}{% endif %}" {% if page == total_pages %}disabled{% endif %}>Последняя</a>
+                <ul class="pagination-list">
+                    {% for p in range(1, total_pages+1) %}
+                        {% if p == page %}
+                            <li><a class="pagination-link is-current" aria-current="page">{{ p }}</a></li>
+                        {% elif p == 1 or p == total_pages or (p >= page-2 and p <= page+2) %}
+                            <li><a class="pagination-link" href="?page={{ p }}&per_page={{ per_page }}{% if selected_course %}&course={{ selected_course }}{% endif %}{% if selected_shift %}&shift={{ selected_shift }}{% endif %}{% if sort_by %}&sort_by={{ sort_by }}&sort_order={{ sort_order }}{% endif %}">{{ p }}</a></li>
+                        {% elif p == page-3 or p == page+3 %}
+                            <li><span class="pagination-ellipsis">&hellip;</span></li>
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            </nav>
+            {% endif %}
+
+            <!-- Таблица студентов -->
+            <form method="POST" action="{{ url_for('students.delete_multiple_students') }}" id="bulkDeleteForm">
+                <div class="table-container">
+                    <table class="table is-fullwidth is-striped is-hoverable">
+                        <thead>
+                            <tr>
+                                <th class="checkbox-cell"><input type="checkbox" id="selectAll"></th>
+                                <th>№</th>
+                                <th>Табельный номер</th>
+                                <th>
+                                    <a href="#" class="sort-link" data-sort="full_name">
+                                        ФИО
+                                        {% if sort_by == 'full_name' %}
+                                            <span class="sort-icon">
+                                                <i class="fas fa-sort-{{ 'up' if sort_order == 'asc' else 'down' }}"></i>
+                                            </span>
+                                        {% else %}
+                                            <span class="sort-icon"><i class="fas fa-sort"></i></span>
+                                        {% endif %}
+                                    </a>
+                                </th>
+                                <th>Пол</th>
+                                <th>
+                                    <a href="#" class="sort-link" data-sort="course_name">
+                                        Курс
+                                        {% if sort_by == 'course_name' %}
+                                            <span class="sort-icon">
+                                                <i class="fas fa-sort-{{ 'up' if sort_order == 'asc' else 'down' }}"></i>
+                                            </span>
+                                        {% else %}
+                                            <span class="sort-icon"><i class="fas fa-sort"></i></span>
+                                        {% endif %}
+                                    </a>
+                                </th>
+                                <th>
+                                    <a href="#" class="sort-link" data-sort="shift_name">
+                                        Смена
+                                        {% if sort_by == 'shift_name' %}
+                                            <span class="sort-icon">
+                                                <i class="fas fa-sort-{{ 'up' if sort_order == 'asc' else 'down' }}"></i>
+                                            </span>
+                                        {% else %}
+                                            <span class="sort-icon"><i class="fas fa-sort"></i></span>
+                                        {% endif %}
+                                    </a>
+                                </th>
+                                <th>Telegram ID</th>
+                                <th>Дата добавления</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in students %}
+                            <tr>
+                                <td class="checkbox-cell"><input type="checkbox" name="student_ids" value="{{ s.student_ID }}"></td>
+                                <td>{{ loop.index + (page-1)*per_page }}</td>
+                                <td>{{ s.personal_number }}</td>
+                                <td>{{ s.full_name }}</td>
+                                <td>{{ 'Мужской' if s.gender == 'М' else 'Женский' }}</td>
+                                <td>{{ s.course_name }}</td>
+                                <td>{{ s.shift_name }}</td>
+                                <td>{{ s.telegram_ID or '—' }}</td>
+                                <td>{{ s.created_at }}</td>
+                                <td class="action-buttons">
+                                    <button type="button" class="button is-small is-info" onclick="openEditModal(
+                                        '{{ s.student_ID }}',
+                                        '{{ s.personal_number }}',
+                                        '{{ s.full_name }}',
+                                        '{{ s.gender }}',
+                                        {{ s.course_ID }},
+                                        {{ s.shift_ID }},
+                                        '{{ s.telegram_ID or '' }}'
+                                    )"><span class="icon"><i class="fas fa-edit"></i></span></button>
+                                    <a href="{{ url_for('students.delete_student', student_ID=s.student_ID) }}"
+                                       class="button is-small is-danger"
+                                       onclick="return confirm('Удалить студента?')"><span class="icon"><i class="fas fa-trash"></i></span></a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </form>
+
+            <!-- Пагинация (низ) -->
+            {% if total_pages > 1 %}
+            <nav class="pagination is-centered" role="navigation" aria-label="pagination">
+                <a class="pagination-previous" href="?page=1&per_page={{ per_page }}{% if selected_course %}&course={{ selected_course }}{% endif %}{% if selected_shift %}&shift={{ selected_shift }}{% endif %}{% if sort_by %}&sort_by={{ sort_by }}&sort_order={{ sort_order }}{% endif %}" {% if page == 1 %}disabled{% endif %}>Первая</a>
+                <a class="pagination-previous" href="?page={{ page-1 }}&per_page={{ per_page }}{% if selected_course %}&course={{ selected_course }}{% endif %}{% if selected_shift %}&shift={{ selected_shift }}{% endif %}{% if sort_by %}&sort_by={{ sort_by }}&sort_order={{ sort_order }}{% endif %}" {% if page == 1 %}disabled{% endif %}>Предыдущая</a>
+                <a class="pagination-next" href="?page={{ page+1 }}&per_page={{ per_page }}{% if selected_course %}&course={{ selected_course }}{% endif %}{% if selected_shift %}&shift={{ selected_shift }}{% endif %}{% if sort_by %}&sort_by={{ sort_by }}&sort_order={{ sort_order }}{% endif %}" {% if page == total_pages %}disabled{% endif %}>Следующая</a>
+                <a class="pagination-next" href="?page={{ total_pages }}&per_page={{ per_page }}{% if selected_course %}&course={{ selected_course }}{% endif %}{% if selected_shift %}&shift={{ selected_shift }}{% endif %}{% if sort_by %}&sort_by={{ sort_by }}&sort_order={{ sort_order }}{% endif %}" {% if page == total_pages %}disabled{% endif %}>Последняя</a>
+                <ul class="pagination-list">
+                    {% for p in range(1, total_pages+1) %}
+                        {% if p == page %}
+                            <li><a class="pagination-link is-current" aria-current="page">{{ p }}</a></li>
+                        {% elif p == 1 or p == total_pages or (p >= page-2 and p <= page+2) %}
+                            <li><a class="pagination-link" href="?page={{ p }}&per_page={{ per_page }}{% if selected_course %}&course={{ selected_course }}{% endif %}{% if selected_shift %}&shift={{ selected_shift }}{% endif %}{% if sort_by %}&sort_by={{ sort_by }}&sort_order={{ sort_order }}{% endif %}">{{ p }}</a></li>
+                        {% elif p == page-3 or p == page+3 %}
+                            <li><span class="pagination-ellipsis">&hellip;</span></li>
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            </nav>
+            {% endif %}
+
+        </div>
+    </section>
+
+    <!-- Модальное окно импорта -->
+    <div id="importModal" class="modal">
+        <div class="modal-background"></div>
+        <div class="modal-card">
+            <header class="modal-card-head">
+                <p class="modal-card-title">Импорт студентов из Excel</p>
+                <button class="delete" aria-label="close" onclick="closeImportModal()"></button>
+            </header>
+            <form method="POST" action="{{ url_for('students.import_students') }}" enctype="multipart/form-data" id="importForm">
+                <section class="modal-card-body">
+                    <div class="field">
+                        <div class="file has-name is-fullwidth">
+                            <label class="file-label" id="fileLabel">
+                                <input class="file-input" type="file" name="file" id="importFileInput" accept=".xlsx, .xls">
+                                <span class="file-cta">
+                                    <span class="file-icon"><i class="fas fa-upload"></i></span>
+                                    <span class="file-label">Выбрать файл</span>
+                                </span>
+                                <span class="file-name" id="fileNameDisplay">Файл не выбран</span>
+                            </label>
+                        </div>
+                        <p class="help">Поддерживаются файлы Excel (.xlsx, .xls)<br>
+                        Файл должен содержать колонки: Табельный номер, ФИО, Пол (М или Ж), Курс, Смена</p>
+                    </div>
+                </section>
+                <footer class="modal-card-foot">
+                    <button type="submit" class="button is-info">Импортировать</button>
+                    <button type="button" class="button" onclick="closeImportModal()">Отмена</button>
+                    <a href="{{ url_for('students.download_template') }}" class="button is-link is-light">Скачать шаблон</a>
+                </footer>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модальное окно редактирования -->
+    <div id="editModal" class="modal">
+        <div class="modal-background"></div>
+        <div class="modal-card">
+            <header class="modal-card-head"><p class="modal-card-title">Редактировать студента</p><button class="delete" aria-label="close" onclick="closeModal()"></button></header>
+            <form method="POST" id="editForm">
+                <section class="modal-card-body">
+                    <input type="hidden" name="student_ID" id="editStudentId">
+                    <div class="field"><label class="label">Табельный номер</label><input class="input" type="text" name="personal_number" id="editPersonalNumber" required></div>
+                    <div class="field"><label class="label">ФИО</label><input class="input" type="text" name="full_name" id="editFullName" required></div>
+                    <div class="field"><label class="label">Пол</label>
+                        <div class="select"><select name="gender" id="editGender" required><option value="М">Мужской</option><option value="Ж">Женский</option></select></div>
+                    </div>
+                    <div class="field"><label class="label">Курс</label>
+                        <div class="select"><select name="course_id" id="editCourseId" required>
+                            {% for c in courses %}<option value="{{ c.course_ID }}">{{ c.name }}</option>{% endfor %}
+                        </select></div>
+                    </div>
+                    <div class="field"><label class="label">Смена</label>
+                        <div class="select"><select name="shift_id" id="editShiftId" required>
+                            {% for s in shifts %}<option value="{{ s.shift_ID }}">{{ s.name }}</option>{% endfor %}
+                        </select></div>
+                    </div>
+                    <div class="field"><label class="label">Telegram ID</label><input class="input" type="text" name="telegram_id" id="editTelegramId"></div>
+                </section>
+                <footer class="modal-card-foot">
+                    <button type="submit" class="button is-primary">Сохранить</button>
+                    <button type="button" class="button" onclick="closeModal()">Отмена</button>
+                </footer>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- Модальное окно импорта ---
+        const importModal = document.getElementById('importModal');
+        const openImportModalBtn = document.getElementById('openImportModalBtn');
+        const importFileInput = document.getElementById('importFileInput');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const fileLabel = document.getElementById('fileLabel');
+
+        function openImportModal() {
+            importModal.classList.add('is-active');
+            document.body.classList.add('is-clipped');
+        }
+        function closeImportModal() {
+            importModal.classList.remove('is-active');
+            document.body.classList.remove('is-clipped');
+            // Сброс формы и цвета
+            const form = document.getElementById('importForm');
+            form.reset();
+            const fileContainer = document.querySelector('#importModal .file');
+            if (fileContainer) fileContainer.classList.remove('is-success');
+            fileNameDisplay.textContent = 'Файл не выбран';
+            // Убираем зелёный цвет с кнопки выбора файла
+            const fileCta = fileLabel.querySelector('.file-cta');
+            if (fileCta) fileCta.classList.remove('is-success');
+        }
+
+        openImportModalBtn.addEventListener('click', openImportModal);
+        // Закрытие по клику на фон
+        document.querySelectorAll('.modal-background').forEach(bg => {
+            bg.addEventListener('click', () => {
+                closeImportModal();
+                closeModal();
+            });
+        });
+
+        // Обработчик выбора файла – меняем цвет на зелёный и отображаем имя
+        if (importFileInput) {
+            importFileInput.addEventListener('change', function(e) {
+                const fileName = this.files[0]?.name || 'Файл не выбран';
+                fileNameDisplay.textContent = fileName;
+                const fileContainer = this.closest('.file');
+                if (this.files.length > 0) {
+                    fileContainer.classList.add('is-success');
+                } else {
+                    fileContainer.classList.remove('is-success');
+                }
+            });
+        }
+
+        // --- Остальной JS (выбор всех, уведомления, модалка редактирования, фильтры, сортировка) ---
+        // Выбор всех чекбоксов
+        document.getElementById('selectAll')?.addEventListener('change', function(e) {
+            document.querySelectorAll('input[name="student_ids"]').forEach(cb => cb.checked = e.target.checked);
+        });
+
+        // Уведомления
+        document.querySelectorAll('.notification .delete').forEach(btn => {
+            btn.addEventListener('click', () => btn.parentElement.style.display = 'none');
+        });
+
+        // Модальное окно редактирования
+        function openEditModal(id, pnum, fname, gender, courseId, shiftId, tgId) {
+            const form = document.getElementById('editForm');
+            form.action = `/students/edit/${id}`;
+            document.getElementById('editStudentId').value = id;
+            document.getElementById('editPersonalNumber').value = pnum;
+            document.getElementById('editFullName').value = fname;
+            document.getElementById('editGender').value = gender;
+            document.getElementById('editCourseId').value = courseId;
+            document.getElementById('editShiftId').value = shiftId;
+            document.getElementById('editTelegramId').value = tgId;
+            document.getElementById('editModal').classList.add('is-active');
+            document.body.classList.add('is-clipped');
+        }
+        function closeModal() {
+            document.getElementById('editModal').classList.remove('is-active');
+            document.body.classList.remove('is-clipped');
+        }
+
+        // Обработчик изменения количества записей на страницу
+        const perPageSelect = document.getElementById('per_page_select');
+        if (perPageSelect) {
+            perPageSelect.addEventListener('change', function() {
+                let url = new URL(window.location.href);
+                url.searchParams.set('per_page', this.value);
+                url.searchParams.set('page', 1);
+                window.location.href = url.toString();
+            });
+        }
+
+        // Фильтры (автоматическое обновление)
+        function applyFilters() {
+            let url = new URL(window.location.href);
+            const course = document.getElementById('course_filter').value;
+            const shift = document.getElementById('shift_filter').value;
+            if (course) url.searchParams.set('course', course);
+            else url.searchParams.delete('course');
+            if (shift) url.searchParams.set('shift', shift);
+            else url.searchParams.delete('shift');
+            url.searchParams.set('page', 1);
+            window.location.href = url.toString();
+        }
+        document.getElementById('course_filter')?.addEventListener('change', applyFilters);
+        document.getElementById('shift_filter')?.addEventListener('change', applyFilters);
+
+        // Сортировка
+        document.querySelectorAll('.sort-link').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                let sortBy = this.dataset.sort;
+                let url = new URL(window.location.href);
+                let currentSort = url.searchParams.get('sort_by');
+                let currentOrder = url.searchParams.get('sort_order');
+                let newOrder = 'asc';
+                if (currentSort === sortBy && currentOrder === 'asc') {
+                    newOrder = 'desc';
+                }
+                url.searchParams.set('sort_by', sortBy);
+                url.searchParams.set('sort_order', newOrder);
+                url.searchParams.set('page', 1);
+                window.location.href = url.toString();
+            });
+        });
+    </script>
+    {% include 'components/footer.html' %}
+</body>
+</html>

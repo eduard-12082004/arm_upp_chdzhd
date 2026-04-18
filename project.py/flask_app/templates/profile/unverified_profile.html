@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+        <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon/favicon.ico') }}">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/bulma.css') }}">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/icons.css') }}">
+        <title>Неподтвержденный профиль | АРМ УПП ДЖД</title>
+        <style>
+            .hero.is-login {
+                background: linear-gradient(225deg, #E30613, #2D2E83);
+            }
+            .login-container {
+                max-width: 400px;
+                margin: 0 auto;
+                padding: 1.5rem;
+                box-shadow: 0 0.5em 1em -0.125em rgba(10,10,10,.1);
+                border-radius: 8px;
+            }
+            
+            /* Мобильные стили */
+            @media screen and (max-width: 768px) {
+                .hero-body {
+                    padding: 1.5rem;
+                }
+                .login-container {
+                    width: 90%;
+                    padding: 1.2rem;
+                    margin-top: 1rem;
+                    margin-bottom: 1rem;
+                }
+                .title {
+                    font-size: 1.5rem !important;
+                }
+                .label {
+                    font-size: 0.9rem;
+                }
+                .input {
+                    font-size: 0.9rem;
+                    height: 2.5em;
+                }
+                .button {
+                    font-size: 0.9rem;
+                }
+            }
+            
+            /* Дополнительные улучшения для мобильных устройств */
+            .input, .button {
+                -webkit-appearance: none;
+                -moz-appearance: none;
+                appearance: none;
+            }
+            html {
+                height: 100%;
+            }
+            body {
+                min-height: 100%;
+            }
+        </style>
+    </head>
+    <body>
+        <section class="hero is-fullheight is-login">
+            <div class="hero-body">
+                <div class="container">
+                    <div class="login-container box">
+                        <h1 class="title has-text-centered">Неподтвержденный профиль</h1>
+                        
+                        {% with messages = get_flashed_messages(with_categories=true) %}
+                            {% if messages %}
+                                {% for category, message in messages %}
+                                <div class="notification is-{{ category }}">
+                                    <button class="delete"></button>
+                                    {{ message }}
+                                </div>
+                                {% endfor %}
+                            {% endif %}
+                        {% endwith %}
+                        
+                        <div class="field mt-5">
+                            <div class="control">
+                                <a href="/logout" class="button is-primary is-fullwidth is-medium-mobile">
+                                    <span class="icon">
+                                        <i class="fas fa-sign-in-alt"></i> <!-- ИЗМЕНИТЬ ИКОНКУ -->
+                                    </span>
+                                    <span>Выйти</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <script>
+            // Закрытие уведомления при клике
+            document.addEventListener('DOMContentLoaded', () => {
+                (document.querySelectorAll('.notification .delete') || []).forEach(($delete) => {
+                    $notification = $delete.parentNode;
+                    $delete.addEventListener('click', () => {
+                        $notification.parentNode.removeChild($notification);
+                    });
+                });
+            });
+        </script>
+    </body>
+</html>

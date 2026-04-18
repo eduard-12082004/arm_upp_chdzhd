@@ -1,0 +1,58 @@
+<nav class="navbar" role="navigation" aria-label="main navigation">
+    <div class="navbar-brand">
+        <a class="navbar-item" href="/">
+            <figure class="image">
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Error">
+            </figure>
+            <strong>АРМ УПП ДЖД</strong>
+        </a>
+        
+        <a role="button" class="navbar-burger" aria-label="menu" aria-expanded="false" data-target="navbarBasic">
+            <span aria-hidden="true"></span>
+            <span aria-hidden="true"></span>
+            <span aria-hidden="true"></span>
+            <span aria-hidden="true"></span>
+        </a>
+    </div>
+
+    <div id="navbarBasic" class="navbar-menu">
+        <div class="navbar-start">
+            <!-- <div class="navbar-item has-dropdown is-hoverable">
+                <a class="navbar-link">Структура</a>
+                <div class="navbar-dropdown">
+                    <a class="navbar-item" href="/structure#courses">Курсы</a>
+                    <a class="navbar-item" href="/structure#shifts">Смены</a>
+                    <a class="navbar-item" href="/structure#positions">Должности</a>
+                </div>
+            </div> -->
+            <a class="navbar-item" href="/structure">Структура</a>
+            <a class="navbar-item" href="/students">Студенты</a>
+            <a class="navbar-item" href="/journal">Журнал</a>
+            
+            {% if session.get('is_admin') == 'admin' %}
+                <a class="navbar-item" href="/admin/admin-panel">Пользователи</a>
+            {% endif %}
+        </div>
+        <div class="navbar-end">
+            <div class="navbar-item has-dropdown is-hoverable">
+                <a class="navbar-link">{{ session.get('full_name') }}</a>
+
+                <div class="navbar-dropdown is-right">
+                    <a href="/profile" class="navbar-item">
+                        <span class="icon">
+                            <i class="fas fa-user"></i>
+                        </span>
+                        <span>Профиль</span>
+                    </a>
+                    <hr class="navbar-divider">
+                    <a href="/logout" class="navbar-item">
+                        <span class="icon">
+                            <i class="fas fa-sign-out-alt"></i>
+                        </span>
+                        <span>Выйти</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav>

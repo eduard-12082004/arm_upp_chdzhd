@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ru">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon/favicon.ico') }}">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/bulma.css') }}">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/icons.css') }}">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/navbar.css') }}">
+        <script src="{{ url_for('static', filename='js/burger.js') }}"></script>
+        <title>Админ-панель | АРМ УПП ДЖД</title>
+<style>
+    /* Общие стили */
+    .table td, .table th {
+        vertical-align: middle;
+        text-align: center;
+    }
+    
+    /* Стили для статусов в таблице */
+    .verified-false {
+        color: red !important;
+        animation: blink 1s infinite;
+    }
+    .forgot-true {
+        color: red !important;
+        animation: blink 1s infinite;
+    }
+    .admin-true {
+        font-weight: bold;
+        color: #3273dc !important;
+    }
+    
+    /* Стили для кнопок действий */
+    .actions {
+        white-space: nowrap;
+    }
+    
+    /* Анимация для мигания */
+    @keyframes blink {
+        0% { opacity: 1; }
+        50% { opacity: 0.3; }
+        100% { opacity: 1; }
+    }
+
+    /* Гарантируем минимальную высоту страницы */
+    html {
+        height: 100%;
+    }
+    body {
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+    .section {
+        flex: 1;
+    }
+</style>
+    </head>
+    <body>
+        {% include 'components/navbar.html' %}
+
+        <section class="section">
+            <div class="container">
+                <h1 class="title has-text-centered">Управление пользователями</h1>
+                
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                        <div class="notification is-{{ category }}">
+                            <button class="delete"></button>
+                            {{ message }}
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <div class="table-container">
+                    <table class="table is-fullwidth is-hoverable has-text-centered desktop-table">
+                        <thead>
+                            <tr>
+                                <th class="has-text-centered">№</th>
+                                <th class="has-text-centered">Telegram</th>
+                                <th class="has-text-centered">Логин</th>
+                                <th class="has-text-centered">ФИО</th>
+                                <th class="has-text-centered">Должность<br>Телефон<br>Электронный адрес</th>
+                                <th class="has-text-centered">Админ</th>
+                                <th class="has-text-centered">Верификация</th>
+                                <th class="has-text-centered">Забыл пароль</th>
+                                <th class="has-text-centered">Дата регистрации</th>
+                                <th class="has-text-centered">Последний вход</th>
+                                <th class="has-text-centered">Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>{{ user['telegram_ID'] or 'Telegram не привязан' }}</td>
+                                <td>{{ user['login'] }}</td>
+                                <td>{{ user['full_name'] }}</td>
+                                <td>
+                                    {{ user['position'] }} <br>
+                                    {{ user['phone'] }} <br>
+                                    {{ user['email'] }}
+                                </td>
+                                <td class="admin-{{ 'true' if user['is_admin'] == 'admin' else 'false' }}">
+                                    {{ 'Да' if user['is_admin'] == 'admin' else 'Нет' }}
+                                </td>
+                                <td class="verified-{{ 'true' if user['verified_profile'] == 'Да' else 'false' }}">
+                                    {{ user['verified_profile'] }}
+                                </td>
+                                <td class="forgot-{{ 'true' if user['forgot_password'] == 'Да' else 'false' }}">
+                                    {{ user['forgot_password'] }}
+                                </td>
+                                <td>{{ user['registration_date'] }}</td>
+                                <td>{{ user['last_login_date'] or '-' }}</td>
+                                <td class="actions">
+                                    {% if user['verified_profile'] == 'Нет' %}
+                                    <a href="{{ url_for('admin.verify_user', user_ID=user['user_ID']) }}" 
+                                    class="button is-small is-success verified-false" title="Верифицировать">
+                                        <span class="icon"><i class="fas fa-check"></i></span>
+                                    </a>
+                                    {% endif %}
+                                    
+                                    {% if user['token'] != session['token'] %}
+                                    <a href="{{ url_for('admin.toggle_admin', user_ID=user['user_ID']) }}" 
+                                    class="button is-small is-info" title="Изменить права">
+                                        <span class="icon"><i class="fas fa-user-shield"></i></span>
+                                    </a>
+                                    {% endif %}
+                                    
+                                    {% if user['forgot_password'] == 'Да' %}
+                                    <a href="{{ url_for('admin.reset_password', user_ID=user['user_ID']) }}" 
+                                    class="button is-small is-warning forgot-true" title="Сбросить пароль">
+                                        <span class="icon"><i class="fas fa-key"></i></span>
+                                    </a>
+                                    {% endif %}
+                                    
+                                    {% if user['token'] != session['token'] %}
+                                    <a href="{{ url_for('admin.delete_user', user_ID=user['user_ID']) }}" 
+                                    class="button is-small is-danger" title="Удалить"
+                                    onclick="return confirm('Вы уверены?')">
+                                        <span class="icon"><i class="fas fa-trash"></i></span>
+                                    </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        {% include 'components/footer.html' %}
+
+        <script>
+            // Закрытие уведомлений
+            document.addEventListener('DOMContentLoaded', () => {
+                (document.querySelectorAll('.notification .delete') || []).forEach(($delete) => {
+                    $notification = $delete.parentNode;
+                    $delete.addEventListener('click', () => {
+                        $notification.parentNode.removeChild($notification);
+                    });
+                });
+            });
+        </script>
+    </body>
+</html>
